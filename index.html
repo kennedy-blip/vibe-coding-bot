@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeGenius - AI Coding Chatbot</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 0;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-header span {
+            font-size: 24px;
+        }
+
+        .new-chat-btn {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .new-chat-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(6, 182, 212, 0.3);
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(30, 41, 59, 0.6);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+            font-size: 14px;
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chat-item:hover {
+            background: rgba(51, 65, 85, 0.8);
+            border-left-color: #38bdf8;
+        }
+
+        .chat-item.active {
+            background: rgba(6, 182, 212, 0.2);
+            border-left-color: #06b6d4;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
+            padding: 20px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-badges {
+            display: flex;
+            gap: 10px;
+        }
+
+        .badge {
+            background: rgba(6, 182, 212, 0.1);
+            border: 1px solid #06b6d4;
+            color: #38bdf8;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .message-content {
+            background: rgba(51, 65, 85, 0.6);
+            color: #e2e8f0;
+            border-left: 3px solid #38bdf8;
+            border-bottom-left-radius: 4px;
+        }
+
+        .code-block {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 12px;
+            margin: 8px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #38bdf8;
+        }
+
+        .code-language {
+            color: #64748b;
+            font-size: 11px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .thinking {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #38bdf8;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+
+        .input-area {
+            padding: 20px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-top: 1px solid #334155;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: #06b6d4;
+            background: rgba(30, 41, 59, 0.8);
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+        }
+
+        .input-wrapper input::placeholder {
+            color: #64748b;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(6, 182, 212, 0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mode-btn {
+            padding: 8px 12px;
+            background: rgba(51, 65, 85, 0.6);
+            border: 1px solid #334155;
+            color: #64748b;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .mode-btn.active {
+            background: rgba(6, 182, 212, 0.2);
+            border-color: #06b6d4;
+            color: #38bdf8;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #38bdf8;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-input {
+            width: 100%;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .modal-input:focus {
+            outline: none;
+            border-color: #06b6d4;
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+        }
+
+        .modal-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(6, 182, 212, 0.3);
+        }
+
+        .modal-btn.secondary {
+            background: rgba(51, 65, 85, 0.6);
+            color: #94a3b8;
+            border: 1px solid #334155;
+        }
+
+        .modal-btn.secondary:hover {
+            background: rgba(51, 65, 85, 0.8);
+            color: #e2e8f0;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #64748b;
+            text-align: center;
+            gap: 20px;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            opacity: 0.3;
+        }
+
+        .api-key-notice {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            color: #fca5a5;
+            font-size: 13px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .api-key-notice.success {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: #22c55e;
+            color: #86efac;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+                position: absolute;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                z-index: 999;
+                width: 250px;
+            }
+
+            .sidebar.active {
+                display: flex;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .info-badges {
+                display: none;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        .project-idea-box {
+            background: rgba(51, 65, 85, 0.4);
+            border: 1px solid #06b6d4;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        .project-idea-title {
+            color: #38bdf8;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .project-idea-desc {
+            color: #cbd5e1;
+            margin-bottom: 6px;
+        }
+
+        .project-idea-tech {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .highlight {
+            color: #fbbf24;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span>💻</span>
+                <span>CodeGenius</span>
+            </div>
+            <button class="new-chat-btn" onclick="startNewChat()">+ New Chat</button>
+            <div class="chat-history" id="chatHistory"></div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <div class="header-title">
+                    <span>🤖</span>
+                    <span>CodeGenius - Powered by Groq AI</span>
+                </div>
+                <div class="info-badges">
+                    <div class="badge">⚡ Ultra-Fast (800+ tokens/sec)</div>
+                    <div class="badge">🆓 Free & No Credit Card</div>
+                    <div class="badge">🚀 14K+ Daily Requests</div>
+                </div>
+            </div>
+
+            <!-- Chat Container -->
+            <div class="chat-container" id="chatContainer"></div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div style="width: 100%;">
+                    <div id="apiKeyNotice" class="api-key-notice hidden">
+                        ⚠️ API key not configured. <button onclick="showApiKeyModal()" style="color: inherit; text-decoration: underline; background: none; border: none; cursor: pointer; padding: 0;">Click to set it.</button>
+                    </div>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" data-mode="chat" onclick="setMode('chat')">💬 Chat</button>
+                        <button class="mode-btn" data-mode="code" onclick="setMode('code')">✨ Code Expert</button>
+                        <button class="mode-btn" data-mode="ideas" onclick="setMode('ideas')">🚀 Project Ideas</button>
+                        <button class="mode-btn" data-mode="debug" onclick="setMode('debug')">🐛 Debug Help</button>
+                    </div>
+                    <div class="input-wrapper" style="margin-top: 10px;">
+                        <input type="text" id="userInput" placeholder="Ask me anything about coding, projects, or debugging..." onkeypress="handleKeyPress(event)">
+                        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                            <span>Send</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Key Modal -->
+    <div class="modal" id="apiKeyModal">
+        <div class="modal-content">
+            <div class="modal-title">
+                <span>🔑</span>
+                <span>Set API Key</span>
+            </div>
+            <p style="color: #cbd5e1; margin-bottom: 15px; font-size: 13px; line-height: 1.6;">
+                Get your free Groq API key from <a href="https://console.groq.com" target="_blank" style="color: #38bdf8; text-decoration: underline;">console.groq.com</a>. 
+                <strong>No credit card required!</strong> Free tier: 14,400 requests/day with ultra-fast responses (800+ tokens/sec).
+            </p>
+            <div style="background: rgba(6, 182, 212, 0.1); border: 1px solid #06b6d4; border-radius: 6px; padding: 10px; margin-bottom: 15px; font-size: 12px; color: #cbd5e1;">
+                <strong>Quick Steps:</strong><br>
+                1. Go to <strong>console.groq.com</strong><br>
+                2. Sign up (email/Google/GitHub)<br>
+                3. Go to API Keys section<br>
+                4. Create new API key<br>
+                5. Copy & paste it below
+            </div>
+            <input type="password" class="modal-input" id="apiKeyInput" placeholder="Paste your Groq API key here (starts with gsk_)...">
+            <div class="modal-buttons">
+                <button class="modal-btn secondary" onclick="useDemo()" style="flex: 1;">Try Demo Mode</button>
+                <button class="modal-btn secondary" onclick="closeApiKeyModal()">Cancel</button>
+                <button class="modal-btn primary" onclick="saveApiKey()">Save API Key</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentMode = 'chat';
+        let chatHistory = [];
+        let apiKey = '';
+        let currentChatId = null;
+        let allChats = {};
+        let isLoading = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            apiKey = localStorage.getItem('groqApiKey') || '';
+            loadChats();
+            
+            if (!apiKey) {
+                document.getElementById('apiKeyNotice').classList.remove('hidden');
+                showApiKeyModal();
+            } else if (apiKey === 'DEMO_MODE') {
+                document.getElementById('apiKeyNotice').classList.add('hidden');
+                document.getElementById('apiKeyNotice').innerHTML = '<span style="color: #fbbf24;">⚠️ Using Demo Mode (Responses are simulated)</span>';
+            } else {
+                document.getElementById('apiKeyNotice').classList.add('hidden');
+                document.getElementById('apiKeyNotice').innerHTML = '<span style="color: #86efac;">✓ API Key configured</span>';
+                document.getElementById('apiKeyNotice').classList.add('success');
+            }
+
+            startNewChat();
+        });
+
+        function showApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.add('active');
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.remove('active');
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            if (!key) {
+                alert('Please enter an API key');
+                return;
+            }
+            apiKey = key;
+            localStorage.setItem('groqApiKey', key);
+            document.getElementById('apiKeyNotice').classList.add('hidden');
+            document.getElementById('apiKeyNotice').innerHTML = '<span style="color: #86efac;">✓ API Key configured</span>';
+            document.getElementById('apiKeyNotice').classList.add('success');
+            closeApiKeyModal();
+        }
+
+        function useDemo() {
+            apiKey = 'DEMO_MODE';
+            localStorage.setItem('groqApiKey', 'DEMO_MODE');
+            document.getElementById('apiKeyNotice').classList.add('hidden');
+            document.getElementById('apiKeyNotice').innerHTML = '<span style="color: #fbbf24;">⚠️ Using Demo Mode (Responses are simulated)</span>';
+            document.getElementById('apiKeyNotice').classList.remove('success');
+            closeApiKeyModal();
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+
+            const modeTexts = {
+                chat: 'Ask me anything about coding, projects, or debugging...',
+                code: 'Ask me to write code, explain concepts, or optimize...',
+                ideas: 'Ask me for project ideas, tech stacks, or learning paths...',
+                debug: 'Paste your error message or describe the issue...'
+            };
+            document.getElementById('userInput').placeholder = modeTexts[mode];
+        }
+
+        function startNewChat() {
+            currentChatId = Date.now().toString();
+            chatHistory = [];
+            allChats[currentChatId] = {
+                id: currentChatId,
+                title: 'New Chat',
+                messages: [],
+                timestamp: new Date()
+            };
+            localStorage.setItem('allChats', JSON.stringify(allChats));
+            updateChatHistory();
+            clearChat();
+            showEmptyState();
+        }
+
+        function showEmptyState() {
+            const container = document.getElementById('chatContainer');
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">💡</div>
+                    <h2 style="color: #e2e8f0; font-size: 20px;">Welcome to CodeGenius</h2>
+                    <p style="color: #64748b; max-width: 400px; line-height: 1.6;">
+                        I'm an AI assistant specialized in coding, debugging, and project ideation. 
+                        Choose a mode above and ask me anything!
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 400px; margin-top: 10px;">
+                        <div style="background: rgba(6, 182, 212, 0.1); padding: 15px; border-radius: 8px; border: 1px solid #06b6d4;">
+                            <div style="color: #38bdf8; font-weight: 600; margin-bottom: 5px;">💬 Chat Mode</div>
+                            <div style="color: #94a3b8; font-size: 12px;">General coding questions</div>
+                        </div>
+                        <div style="background: rgba(6, 182, 212, 0.1); padding: 15px; border-radius: 8px; border: 1px solid #06b6d4;">
+                            <div style="color: #38bdf8; font-weight: 600; margin-bottom: 5px;">✨ Code Expert</div>
+                            <div style="color: #94a3b8; font-size: 12px;">Code generation & optimization</div>
+                        </div>
+                        <div style="background: rgba(6, 182, 212, 0.1); padding: 15px; border-radius: 8px; border: 1px solid #06b6d4;">
+                            <div style="color: #38bdf8; font-weight: 600; margin-bottom: 5px;">🚀 Project Ideas</div>
+                            <div style="color: #94a3b8; font-size: 12px;">Creative project suggestions</div>
+                        </div>
+                        <div style="background: rgba(6, 182, 212, 0.1); padding: 15px; border-radius: 8px; border: 1px solid #06b6d4;">
+                            <div style="color: #38bdf8; font-weight: 600; margin-bottom: 5px;">🐛 Debug Help</div>
+                            <div style="color: #94a3b8; font-size: 12px;">Error resolution & fixes</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function clearChat() {
+            document.getElementById('chatContainer').innerHTML = '';
+        }
+
+        function updateChatHistory() {
+            const historyContainer = document.getElementById('chatHistory');
+            historyContainer.innerHTML = '';
+            
+            Object.values(allChats)
+                .sort((a, b) => b.timestamp - a.timestamp)
+                .forEach(chat => {
+                    const item = document.createElement('div');
+                    item.className = `chat-item ${chat.id === currentChatId ? 'active' : ''}`;
+                    const title = chat.messages.length > 0 ? chat.messages[0].content.substring(0, 30) : 'Empty Chat';
+                    item.textContent = title + (title.length === 30 ? '...' : '');
+                    item.onclick = () => loadChat(chat.id);
+                    historyContainer.appendChild(item);
+                });
+        }
+
+        function loadChat(chatId) {
+            currentChatId = chatId;
+            const chat = allChats[chatId];
+            chatHistory = chat.messages || [];
+            clearChat();
+            
+            chatHistory.forEach(msg => {
+                addMessageToDOM(msg.content, msg.role);
+            });
+
+            updateChatHistory();
+            
+            if (chatHistory.length === 0) {
+                showEmptyState();
+            }
+        }
+
+        function loadChats() {
+            const stored = localStorage.getItem('allChats');
+            if (stored) {
+                allChats = JSON.parse(stored);
+                Object.keys(allChats).forEach(key => {
+                    allChats[key].timestamp = new Date(allChats[key].timestamp);
+                });
+            } else {
+                allChats = {};
+            }
+        }
+
+        function saveCurrentChat() {
+            if (currentChatId && allChats[currentChatId]) {
+                allChats[currentChatId].messages = chatHistory;
+                if (chatHistory.length > 0) {
+                    allChats[currentChatId].title = chatHistory[0].content.substring(0, 50);
+                }
+                localStorage.setItem('allChats', JSON.stringify(allChats));
+                updateChatHistory();
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            if (isLoading) return;
+
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+
+            if (!message || !apiKey) {
+                if (!apiKey) {
+                    alert('Please set your API key first');
+                    showApiKeyModal();
+                }
+                return;
+            }
+
+            // Add user message
+            addMessageToDOM(message, 'user');
+            chatHistory.push({ role: 'user', content: message });
+            input.value = '';
+            saveCurrentChat();
+
+            // Show typing indicator
+            isLoading = true;
+            const loadingId = Date.now();
+            addTypingIndicator(loadingId);
+            document.getElementById('sendBtn').disabled = true;
+
+            try {
+                const response = await callGeminiAPI(message);
+                removeTypingIndicator(loadingId);
+                
+                if (response) {
+                    addMessageToDOM(response, 'bot');
+                    chatHistory.push({ role: 'bot', content: response });
+                    saveCurrentChat();
+                }
+            } catch (error) {
+                removeTypingIndicator(loadingId);
+                const errorMsg = `Sorry, I encountered an error: ${error.message}. Please check your API key and try again.`;
+                addMessageToDOM(errorMsg, 'bot');
+                chatHistory.push({ role: 'bot', content: errorMsg });
+                saveCurrentChat();
+            } finally {
+                isLoading = false;
+                document.getElementById('sendBtn').disabled = false;
+                document.getElementById('userInput').focus();
+            }
+        }
+
+        async function callGeminiAPI(userMessage) {
+            // Demo mode - return simulated responses
+            if (apiKey === 'DEMO_MODE') {
+                return getDemoResponse(userMessage);
+            }
+
+            const modePrompts = {
+                chat: 'You are a helpful coding assistant specializing in programming. Answer questions about coding, software development, and technology clearly and concisely.',
+                code: 'You are an expert code generator and optimizer. Write clean, well-commented, production-ready code with best practices. Always format code in markdown code blocks with the language specified.',
+                ideas: 'You are a creative project ideator for developers. Generate unique, interesting, and feasible project ideas with detailed descriptions, required technologies, difficulty level, and learning outcomes.',
+                debug: 'You are a debugging expert. Help diagnose and fix code errors. Provide step-by-step solutions, explain the root cause, and suggest prevention strategies.'
+            };
+
+            const systemPrompt = modePrompts[currentMode] || modePrompts.chat;
+
+            const url = 'https://api.groq.com/openai/v1/chat/completions';
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: 'llama-3.1-8b-instant',
+                    messages: [
+                        {
+                            role: 'system',
+                            content: systemPrompt
+                        },
+                        {
+                            role: 'user',
+                            content: userMessage
+                        }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 2000,
+                    top_p: 0.95
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                const errorMsg = errorData.error?.message || 'API request failed';
+                throw new Error(errorMsg);
+            }
+
+            const data = await response.json();
+
+            if (data.choices && data.choices.length > 0) {
+                return data.choices[0].message.content;
+            }
+
+            throw new Error('No response generated from API');
+        }
+
+        function getDemoResponse(userMessage) {
+            const demoResponses = {
+                chat: {
+                    keywords: ['python', 'javascript', 'java', 'database', 'api', 'web'],
+                    response: `I'd be happy to help with your question about **${currentMode}**!\n\n**Key Points:**\n- Always start with understanding the fundamentals\n- Practice consistently with real-world projects\n- Read documentation and community best practices\n- Don't hesitate to refactor and improve your code\n\n**Demo Mode Note:** You're using demo mode with simulated responses. Get a real Groq API key at console.groq.com for actual AI-powered responses!\n\nWhat specific aspect would you like to dive deeper into?`
+                },
+                code: {
+                    response: `Here's a clean, well-structured solution for your request:\n\n\`\`\`javascript\n// Example: Function with error handling\nfunction processData(input) {\n  if (!input || input.trim() === '') {\n    throw new Error('Input cannot be empty');\n  }\n  \n  const processed = input\n    .trim()\n    .toLowerCase()\n    .split(' ')\n    .filter(word => word.length > 0);\n  \n  return processed;\n}\n\n// Usage\ntry {\n  const result = processData('  Hello World  ');\n  console.log(result); // ['hello', 'world']\n} catch (error) {\n  console.error('Error:', error.message);\n}\n\`\`\`\n\n**Best Practices Applied:**\n- Input validation\n- Error handling\n- Clear variable names\n- Functional approach\n\n**Demo Mode:** Get real code assistance with Groq API at console.groq.com!`
+                },
+                ideas: {
+                    response: `Here are some exciting project ideas for you:\n\n**Project 1: Smart Note-Taking App** 📝\n- **Description:** A web app that organizes notes with AI-powered tagging and full-text search\n- **Tech Stack:** React, Node.js, MongoDB, Groq API\n- **Features:** Auto-categorization, quick search, dark mode, export to PDF\n- **Learning:** Full-stack development, authentication, database design\n\n**Project 2: Code Review AI Assistant** 🤖\n- **Description:** A tool that analyzes your code and provides detailed feedback\n- **Tech Stack:** Vue.js, FastAPI, PostgreSQL, Groq API\n- **Features:** Syntax checking, performance suggestions, security analysis\n- **Learning:** API integration, code analysis, user experience\n\n**Project 3: Interactive Tutorial Generator** 🎓\n- **Description:** Create step-by-step tutorials from your documentation\n- **Tech Stack:** Next.js, Python, Groq API\n- **Features:** Multi-language support, code examples, progress tracking\n- **Learning:** Content generation, multi-language support, deployment\n\n**Demo Mode:** Get personalized project ideas with real Groq API! Sign up at console.groq.com`
+                },
+                debug: {
+                    response: `I'm here to help you debug! Let me break down the debugging process:\n\n**Step 1: Identify the Error**\n- Read the error message carefully\n- Note the exact line number and error type\n- Check the stack trace\n\n**Step 2: Reproduce the Issue**\n- Create a minimal reproduction\n- Test with different inputs\n- Use browser DevTools or IDE debugger\n\n**Step 3: Common Causes**\n- Null/undefined values\n- Type mismatches\n- Async/await issues\n- Wrong API endpoints\n- Missing dependencies\n\n**Step 4: Solution Strategies**\n\`\`\`javascript\n// Add logging\nconsole.log('Debug point:', variable);\n\n// Use try-catch\ntry {\n  // risky code\n} catch (error) {\n  console.error('Error:', error);\n}\n\n// Validate inputs\nif (!input) throw new Error('Invalid input');\n\`\`\`\n\n**Next Steps:** Share your specific error for targeted help! Get real debugging assistance with Groq API.`
+                }
+            };
+
+            const response = demoResponses[currentMode] || demoResponses.chat;
+            return response.response;
+        }
+
+        function addMessageToDOM(content, role) {
+            const container = document.getElementById('chatContainer');
+            
+            // Remove empty state if exists
+            const emptyState = container.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            // Parse content for code blocks
+            const formattedContent = formatContent(content);
+            contentDiv.innerHTML = formattedContent;
+
+            messageDiv.appendChild(contentDiv);
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function formatContent(content) {
+            // Handle code blocks
+            let html = content;
+            
+            // Code block pattern: ```language...code...```
+            html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, language, code) => {
+                const lang = language || 'code';
+                const escaped = code.trim();
+                return `<div class="code-block"><div class="code-language">${lang}</div><pre>${escape(escaped)}</pre></div>`;
+            });
+
+            // Bold text **text**
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            // Italic text *text*
+            html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+            // Line breaks
+            html = html.replace(/\n/g, '<br>');
+
+            return html;
+        }
+
+        function escape(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addTypingIndicator(id) {
+            const container = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            messageDiv.id = `typing-${id}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+            contentDiv.appendChild(typingDiv);
+            messageDiv.appendChild(contentDiv);
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeTypingIndicator(id) {
+            const typing = document.getElementById(`typing-${id}`);
+            if (typing) {
+                typing.remove();
+            }
+        }
+    </script>
+</body>
+</html>
